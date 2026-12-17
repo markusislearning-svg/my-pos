@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <meta name="description" content="Your own mobile and offline-capable point of sale system">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>My POS</title>
+</head>
+<body>
+  <header class="topbar">
+    <div><strong id="brand">MY POS</strong><small id="connection">Checking connection…</small></div>
+    <div class="top-actions"><span id="user-label"></span><button id="logout" class="secondary hidden">Log out</button></div>
+  </header>
+
+  <main>
+    <section id="setup-screen" class="panel hidden">
+      <h1>Connect your POS database</h1>
+      <p>Enter your Supabase project URL and public anon key. These are not service-role credentials.</p>
+      <label>Supabase project URL<input id="sb-url" placeholder="https://your-project.supabase.co"></label>
+      <label>Supabase anon / publishable key<textarea id="sb-key" rows="3" placeholder="Paste your public anon key"></textarea></label>
+      <button id="save-config">Save connection</button>
+      <p class="hint">Your configuration is saved only in this browser. Never paste a service_role key here.</p>
+    </section>
+
+    <section id="login-screen" class="panel hidden">
+      <h1>Sign in</h1>
+      <label>Email<input id="email" type="email" autocomplete="username"></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password"></label>
+      <button id="login">Sign in</button>
+      <p id="login-message" class="message"></p>
+      <p class="hint">Create the first user in Supabase Authentication, then assign the admin role using the SQL instructions.</p>
+    </section>
+
+    <section id="app-screen" class="hidden">
+      <nav class="tabs">
+        <button data-tab="sell" class="active">Sell</button>
+        <button data-tab="products">Products</button>
+        <button data-tab="sales">Sales</button>
+        <button data-tab="reports">Reports</button>
+        <button data-tab="settings">Settings</button>
+      </nav>
+
+      <section id="tab-sell" class="tab-content">
+        <div class="sell-layout">
+          <div class="panel">
+            <div class="section-heading"><h2>Products</h2><input id="product-search" placeholder="Search name or SKU"></div>
+            <div id="product-grid" class="product-grid"></div>
+          </div>
+          <aside class="panel cart">
+            <h2>Current sale</h2>
+            <div id="cart-items"><p class="hint">Add products to begin.</p></div>
+            <div class="totals">
+              <div><span>Subtotal</span><strong id="subtotal">₱0.00</strong></div>
+              <div class="grand"><span>Total</span><strong id="total">₱0.00</strong></div>
+            </div>
+            <label>Payment method
+              <select id="payment-method">
+                <option value="cash">Cash</option><option value="gcash">GCash</option>
+                <option value="maya">Maya</option><option value="card">Card</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label>Amount received<input id="amount-received" type="number" min="0" step="0.01" placeholder="0.00"></label>
+            <div class="change-line"><span>Change</span><strong id="change">₱0.00</strong></div>
+            <button id="complete-sale" class="success wide">Complete sale</button>
+            <button id="clear-cart" class="secondary wide">Clear cart</button>
+            <p class="hint">Offline sales are queued on this device and sync when connected. They are not confirmed in the cloud until synchronization succeeds.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="tab-products" class="tab-content hidden">
+        <div class="panel">
+          <div class="section-heading"><h2>Product inventory</h2><button id="add-product">Add product</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Product</th><th>SKU</th><th>Price</th><th>Stock</th><th></th></tr></thead><tbody id="products-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="tab-sales" class="tab-content hidden">
+        <div class="panel">
+          <div class="section-heading"><h2>Sales history</h2><button id="export-sales" class="secondary">Export CSV</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Receipt</th><th>Payment</th><th>Total</th><th>Status</th></tr></thead><tbody id="sales-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="tab-reports" class="tab-content hidden">
+        <div class="stats">
+          <div class="stat panel"><span>Today's sales</span><strong id="today-total">₱0.00</strong></div>
+          <div class="stat panel"><span>Transactions</span><strong id="today-count">0</strong></div>
+          <div class="stat panel"><span>Products</span><strong id="product-count">0</strong></div>
+          <div class="stat panel"><span>Low stock (5 or less)</span><strong id="low-stock">0</strong></div>
+        </div>
+        <div class="panel"><h2>Business overview</h2><p class="hint">Totals include locally queued sales on this device. Reconcile pending offline transactions after reconnecting.</p></div>
+      </section>
+
+      <section id="tab-settings" class="tab-content hidden">
+        <div class="panel">
+          <h2>Store settings</h2>
+          <label>Store name<input id="store-name" placeholder="My Store"></label>
+          <label>Currency<select id="currency"><option value="PHP">PHP – Philippine Peso</option><option value="USD">USD – US Dollar</option><option value="EUR">EUR – Euro</option></select></label>
+          <button id="save-settings">Save settings</button>
+          <hr>
+          <h3>Synchronization</h3>
+          <p id="sync-status" class="hint">No synchronization yet.</p>
+          <button id="sync-now" class="secondary">Sync pending offline sales</button>
+          <hr>
+          <h3>Install on phone</h3>
+          <p class="hint">Open this site in Safari on iPhone or Chrome on Android. Use the browser's Add to Home Screen / Install option.</p>
+          <button id="edit-connection" class="secondary">Change database connection</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="product-dialog">
+    <form method="dialog" id="product-form">
+      <h2 id="product-dialog-title">Add product</h2>
+      <input type="hidden" id="edit-id">
+      <label>Product name<input id="edit-name" required maxlength="120"></label>
+      <label>SKU / Barcode<input id="edit-sku" maxlength="80"></label>
+      <label>Selling price<input id="edit-price" type="number" min="0" step="0.01" required></label>
+      <label>Stock quantity<input id="edit-stock" type="number" min="0" step="1" required></label>
+      <div class="dialog-actions"><button type="button" id="cancel-product" class="secondary">Cancel</button><button id="save-product" type="submit">Save product</button></div>
+      <p id="product-error" class="message"></p>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
